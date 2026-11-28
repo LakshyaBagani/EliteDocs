@@ -7,6 +7,7 @@ import com.doconsult.server.model.AppointmentStatus;
 import com.doconsult.server.repository.AppointmentRepository;
 import com.doconsult.server.repository.DoctorRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,7 +68,7 @@ public class VideoCallService {
         boolean isPatient = appointment.getPatient().getUser().getId().equals(userId);
 
         if (!isDoctor && !isPatient) {
-            throw new BadRequestException("You are not a participant of this appointment");
+            throw new AccessDeniedException("You are not a participant of this appointment");
         }
     }
 }

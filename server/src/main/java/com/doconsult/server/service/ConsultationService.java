@@ -9,6 +9,7 @@ import com.doconsult.server.repository.AppointmentRepository;
 import com.doconsult.server.repository.ConsultationRepository;
 import com.doconsult.server.repository.DoctorRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -85,16 +86,30 @@ public class ConsultationService {
         return mapToResponse(consultation);
     }
 
-    public ConsultationResponse getConsultationById(java.util.UUID consultationId) {
+    public ConsultationResponse getConsultationById(java.util.UUID consultationId, User currentUser) {
         Consultation consultation = consultationRepository.findById(consultationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Consultation", "id", consultationId));
+        assertCanView(consultation.getAppointment(), currentUser);
         return mapToResponse(consultation);
     }
 
-    public ConsultationResponse getConsultationByAppointmentId(java.util.UUID appointmentId) {
+    public ConsultationResponse getConsultationByAppointmentId(java.util.UUID appointmentId, User currentUser) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
+        assertCanView(appointment, currentUser);
         return consultationRepository.findByAppointmentId(appointmentId)
                 .map(this::mapToResponse)
                 .orElse(null);
+    }
+
+    // The appointment's doctor and patient (and admins) can read the diagnosis and prescription
+    private void assertCanView(Appointment appointment, User user) {
+        boolean allowed = user.getRole() == Role.ADMIN
+                || appointment.getDoctor().getUser().getId().equals(user.getId())
+                || appointment.getPatient().getUser().getId().equals(user.getId());
+        if (!allowed) {
+            throw new AccessDeniedException("You do not have access to this consultation");
+        }
     }
 
     @Transactional

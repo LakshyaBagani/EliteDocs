@@ -1,5 +1,6 @@
 package com.doconsult.server.controller;
 
+import com.doconsult.server.config.WebSocketAuthInterceptor;
 import com.doconsult.server.dto.request.ChatMessageRequest;
 import com.doconsult.server.dto.request.SignalMessage;
 import com.doconsult.server.dto.response.ChatMessageResponse;
@@ -9,6 +10,7 @@ import com.doconsult.server.service.ChatService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
+import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
@@ -16,6 +18,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 
+import java.util.Map;
 import java.util.UUID;
 
 @Controller
@@ -56,7 +59,17 @@ public class SignalingController {
         return response;
     }
 
+    @MessageExceptionHandler
+    public void handleRejectedMessage(Exception e) {
+        // e.g. chat closed, empty message; nothing is broadcast
+        log.warn("STOMP message rejected: {}", e.getMessage());
+    }
+
     private UUID extractUserId(SimpMessageHeaderAccessor headerAccessor) {
+        Map<String, Object> attributes = headerAccessor.getSessionAttributes();
+        if (attributes != null && attributes.get(WebSocketAuthInterceptor.USER_ID_ATTRIBUTE) instanceof UUID id) {
+            return id;
+        }
         if (headerAccessor.getUser() instanceof UsernamePasswordAuthenticationToken auth) {
             UserDetails userDetails = (UserDetails) auth.getPrincipal();
             String email = userDetails.getUsername();

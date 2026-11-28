@@ -11,6 +11,7 @@ import com.doconsult.server.repository.AppointmentRepository;
 import com.doconsult.server.repository.DoctorRepository;
 import com.doconsult.server.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -155,17 +156,34 @@ public class AppointmentService {
                 .collect(Collectors.toList());
     }
 
-    public AppointmentResponse getAppointmentById(java.util.UUID appointmentId) {
+    public AppointmentResponse getAppointmentById(java.util.UUID appointmentId, User currentUser) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
+        if (currentUser.getRole() != Role.ADMIN
+                && !isDoctorOf(appointment, currentUser) && !isPatientOf(appointment, currentUser)) {
+            throw new AccessDeniedException("You do not have access to this appointment");
+        }
         return mapToResponse(appointment);
+    }
+
+    private boolean isDoctorOf(Appointment appointment, User user) {
+        return appointment.getDoctor().getUser().getId().equals(user.getId());
+    }
+
+    private boolean isPatientOf(Appointment appointment, User user) {
+        return appointment.getPatient().getUser().getId().equals(user.getId());
     }
 
     @Transactional
     public AppointmentResponse updateAppointmentStatus(java.util.UUID appointmentId, AppointmentStatus status,
-            String reason) {
+            String reason, User currentUser) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
+
+        // Doctors may only change their own appointments; admins any
+        if (currentUser.getRole() != Role.ADMIN && !isDoctorOf(appointment, currentUser)) {
+            throw new AccessDeniedException("You can only update your own appointments");
+        }
 
         appointment.setStatus(status);
         if (status == AppointmentStatus.CANCELLED && reason != null) {
@@ -191,9 +209,12 @@ public class AppointmentService {
     }
 
     @Transactional
-    public AppointmentResponse confirmPayment(java.util.UUID appointmentId, String paymentId) {
+    public AppointmentResponse confirmPayment(java.util.UUID appointmentId, String paymentId, User currentUser) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
+        if (!isPatientOf(appointment, currentUser)) {
+            throw new AccessDeniedException("You can only pay for your own appointments");
+        }
 
         appointment.setIsPaid(true);
         appointment.setPaymentId(paymentId);

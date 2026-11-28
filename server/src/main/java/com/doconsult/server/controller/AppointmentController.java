@@ -69,7 +69,8 @@ public class AppointmentController {
     @GetMapping("/{id}")
     @Operation(summary = "Get appointment by ID")
     public ResponseEntity<ApiResponse<AppointmentResponse>> getAppointmentById(@PathVariable java.util.UUID id) {
-        return ResponseEntity.ok(ApiResponse.success(appointmentService.getAppointmentById(id)));
+        return ResponseEntity.ok(ApiResponse.success(
+                appointmentService.getAppointmentById(id, authService.getCurrentUser())));
     }
 
     @PatchMapping("/{id}/status")
@@ -80,7 +81,7 @@ public class AppointmentController {
             @RequestParam AppointmentStatus status,
             @RequestParam(required = false) String reason) {
         return ResponseEntity.ok(ApiResponse.success(
-                appointmentService.updateAppointmentStatus(id, status, reason)));
+                appointmentService.updateAppointmentStatus(id, status, reason, authService.getCurrentUser())));
     }
 
     @PostMapping("/{id}/pay")
@@ -89,7 +90,7 @@ public class AppointmentController {
     public ResponseEntity<ApiResponse<AppointmentResponse>> confirmPayment(@PathVariable java.util.UUID id) {
         String paymentId = "PAY_" + java.util.UUID.randomUUID().toString().substring(0, 8);
         return ResponseEntity.ok(ApiResponse.success(
-                appointmentService.confirmPayment(id, paymentId)));
+                appointmentService.confirmPayment(id, paymentId, authService.getCurrentUser())));
     }
 
     @GetMapping("/with-doctor/{doctorId}")

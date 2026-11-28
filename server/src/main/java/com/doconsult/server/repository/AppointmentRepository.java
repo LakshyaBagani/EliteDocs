@@ -94,4 +94,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
         @Query("SELECT a FROM Appointment a LEFT JOIN FETCH a.consultation WHERE a.doctor.id = :doctorId AND a.patient.id = :patientId ORDER BY a.appointmentDate DESC, a.slotTime DESC")
         List<Appointment> findByDoctorIdAndPatientId(@Param("doctorId") java.util.UUID doctorId, @Param("patientId") java.util.UUID patientId);
+
+        /** True if the user (by login email) is the doctor or the patient of the appointment. */
+        @Query("SELECT COUNT(a) > 0 FROM Appointment a WHERE a.id = :id " +
+                        "AND (a.doctor.user.email = :email OR a.patient.user.email = :email)")
+        boolean isParticipant(@Param("id") UUID id, @Param("email") String email);
 }

@@ -37,7 +37,8 @@ public class ConsultationController {
     @GetMapping("/{id}")
     @Operation(summary = "Get consultation by ID")
     public ResponseEntity<ApiResponse<ConsultationResponse>> getById(@PathVariable java.util.UUID id) {
-        return ResponseEntity.ok(ApiResponse.success(consultationService.getConsultationById(id)));
+        return ResponseEntity.ok(ApiResponse.success(
+                consultationService.getConsultationById(id, authService.getCurrentUser())));
     }
 
     @GetMapping("/appointment/{appointmentId}")
@@ -45,7 +46,7 @@ public class ConsultationController {
     public ResponseEntity<ApiResponse<ConsultationResponse>> getByAppointment(
             @PathVariable java.util.UUID appointmentId) {
         return ResponseEntity.ok(ApiResponse.success(
-                consultationService.getConsultationByAppointmentId(appointmentId)));
+                consultationService.getConsultationByAppointmentId(appointmentId, authService.getCurrentUser())));
     }
 
     @PutMapping("/{id}")

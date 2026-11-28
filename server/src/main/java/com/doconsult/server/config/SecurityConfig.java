@@ -48,6 +48,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/doctors/profile").authenticated()
                         .requestMatchers("/api/doctors/profile/**").hasRole("DOCTOR")
                         .requestMatchers("/api/doctors/availability/**").hasRole("DOCTOR")
+                        // Patients read their own diagnosis/prescription; ownership is checked in the service
+                        .requestMatchers(HttpMethod.GET, "/api/consultations/**").hasAnyRole("DOCTOR", "PATIENT", "ADMIN")
                         .requestMatchers("/api/consultations/**").hasRole("DOCTOR")
 
                         // Admin endpoints (Doctors)
