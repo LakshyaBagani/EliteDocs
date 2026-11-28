@@ -5,14 +5,20 @@ import "./ChatPanel.css";
 
 interface ChatPanelProps {
     messages: ChatMessage[];
-    onSendMessage: (content: string) => void;
+    // Returns false when the message could not be sent (input is kept)
+    onSendMessage: (content: string) => boolean | void;
     currentUserId: string;
+    // Read-only history, e.g. after the consultation is completed
+    disabled?: boolean;
+    disabledReason?: string;
 }
 
 export const ChatPanel: React.FC<ChatPanelProps> = ({
     messages,
     onSendMessage,
     currentUserId,
+    disabled = false,
+    disabledReason = "Chat is closed",
 }) => {
     const [input, setInput] = useState("");
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -23,9 +29,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (input.trim()) {
-            onSendMessage(input);
-            setInput("");
+        if (input.trim() && !disabled) {
+            if (onSendMessage(input) !== false) {
+                setInput("");
+            }
         }
     };
 
@@ -82,14 +89,16 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 <input
                     className="chat-panel__input"
                     type="text"
-                    placeholder="Type a message..."
+                    placeholder={disabled ? disabledReason : "Type a message..."}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
+                    disabled={disabled}
+                    maxLength={2000}
                 />
                 <button
                     type="submit"
                     className="chat-panel__send-btn"
-                    disabled={!input.trim()}
+                    disabled={disabled || !input.trim()}
                 >
                     <Send size={16} />
                 </button>

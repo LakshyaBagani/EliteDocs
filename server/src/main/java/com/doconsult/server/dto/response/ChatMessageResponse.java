@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Data
@@ -19,5 +19,6 @@ public class ChatMessageResponse {
     private String senderRole;
     private String content;
     private String messageType;
-    private LocalDateTime createdAt;
+    // With offset, so clients in other time zones show the right local time
+    private OffsetDateTime createdAt;
 }

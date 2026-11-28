@@ -40,6 +40,7 @@ export const VideoConsultation: React.FC = () => {
     const [wsConnected, setWsConnected] = useState(false);
     const [activeTab, setActiveTab] = useState<SidebarTab>("chat");
     const appointmentRef = useRef<Appointment | null>(null);
+    const callStateRef = useRef<CallState>("loading");
 
     // Notes state (doctor only)
     const [consultation, setConsultation] = useState<Consultation | null>(null);
@@ -60,6 +61,21 @@ export const VideoConsultation: React.FC = () => {
     });
 
     const chat = useChat({ appointmentId: appointmentId || "" });
+
+    useEffect(() => {
+        callStateRef.current = callState;
+    }, [callState]);
+
+    // Latest callbacks for the long-lived WebSocket listeners
+    const onReconnectRef = useRef<() => void>(() => {});
+    const { reloadHistory } = chat;
+    const { rejoinIfDisconnected } = webrtc;
+    useEffect(() => {
+        onReconnectRef.current = () => {
+            reloadHistory();
+            rejoinIfDisconnected();
+        };
+    }, [reloadHistory, rejoinIfDisconnected]);
 
     // Load appointment + existing consultation
     useEffect(() => {
@@ -95,11 +111,17 @@ export const VideoConsultation: React.FC = () => {
         load();
     }, [appointmentId, isDoctor]);
 
-    // Connect WebSocket
+    // Connect WebSocket (the service resubscribes on reconnect; we catch up on missed messages)
     useEffect(() => {
-        websocketService.connect(() => {
-            setWsConnected(true);
-        });
+        let connectedBefore = false;
+        websocketService.connect(
+            () => {
+                setWsConnected(true);
+                if (connectedBefore) onReconnectRef.current();
+                connectedBefore = true;
+            },
+            () => setWsConnected(false)
+        );
         return () => {
             websocketService.disconnect();
         };
@@ -125,7 +147,8 @@ export const VideoConsultation: React.FC = () => {
                         appointmentRef.current = { ...appointmentRef.current, status: "IN_PROGRESS" };
                         setAppointment(appointmentRef.current);
                     }
-                    if (!isDoctor) {
+                    // A doctor rejoining re-broadcasts IN_PROGRESS; don't kick an active patient out of the call
+                    if (!isDoctor && callStateRef.current !== "active") {
                         setCallState("waiting");
                         toast.info("Doctor has started the call. Click Join to connect!");
                     }
@@ -230,6 +253,9 @@ export const VideoConsultation: React.FC = () => {
             month: "short",
         });
     };
+
+    // Chat stays open until the consultation is completed or cancelled (the server enforces the same rule)
+    const chatOpen = appointment?.status === "CONFIRMED" || appointment?.status === "IN_PROGRESS";
 
     const connectionStatus = webrtc.connectionState === "connected"
         ? "connected"
@@ -414,18 +440,17 @@ export const VideoConsultation: React.FC = () => {
 
                     <div className="vc-sidebar__content">
                         {activeTab === "chat" && (
-                            callState === "active" ? (
-                                <ChatPanel
-                                    messages={chat.messages}
-                                    onSendMessage={chat.sendMessage}
-                                    currentUserId={currentUserId}
-                                />
-                            ) : (
-                                <div className="vc-chat-disabled">
-                                    <MessageSquare size={32} />
-                                    <p>Chat will be available once the call starts</p>
-                                </div>
-                            )
+                            <ChatPanel
+                                messages={chat.messages}
+                                onSendMessage={(content) => {
+                                    const sent = chat.sendMessage(content);
+                                    if (!sent) toast.error("Not connected. Message not sent.");
+                                    return sent;
+                                }}
+                                currentUserId={currentUserId}
+                                disabled={!chatOpen}
+                                disabledReason="This consultation is closed"
+                            />
                         )}
 
                         {activeTab === "notes" && isDoctor && (

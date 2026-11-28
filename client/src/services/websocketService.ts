@@ -4,79 +4,108 @@ import SockJS from "sockjs-client";
 // SockJS endpoint (http/https URL, not ws://)
 const WS_URL = import.meta.env.VITE_WS_URL || "http://localhost:8080/ws";
 
+type MessageHandler = (message: IMessage) => void;
+
 class WebSocketService {
     private client: Client | null = null;
+    // Subscriptions the app wants; (re)applied on every connect, so they survive reconnects
+    private handlers: Map<string, MessageHandler> = new Map();
+    // Subscriptions live on the current STOMP connection
     private subscriptions: Map<string, StompSubscription> = new Map();
+    private connectListeners: Set<() => void> = new Set();
+    private disconnectListeners: Set<() => void> = new Set();
 
-    connect(onConnect?: () => void): void {
-        const token = localStorage.getItem("accessToken");
+    connect(onConnect?: () => void, onDisconnect?: () => void): void {
+        if (onConnect) this.connectListeners.add(onConnect);
+        if (onDisconnect) this.disconnectListeners.add(onDisconnect);
 
-        this.client = new Client({
+        if (this.client) {
+            if (this.client.connected) onConnect?.();
+            return;
+        }
+
+        const client = new Client({
             webSocketFactory: () => new SockJS(WS_URL),
-            connectHeaders: {
-                Authorization: `Bearer ${token}`,
+            // Read the token on every (re)connect so a refreshed token is used
+            beforeConnect: () => {
+                client.connectHeaders = {
+                    Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+                };
             },
-            reconnectDelay: 5000,
-            heartbeatIncoming: 4000,
-            heartbeatOutgoing: 4000,
+            reconnectDelay: 3000,
+            heartbeatIncoming: 10000,
+            heartbeatOutgoing: 10000,
             onConnect: () => {
                 console.log("WebSocket connected");
-                onConnect?.();
+                this.subscriptions.clear();
+                this.handlers.forEach((handler, destination) => this.subscribeNow(destination, handler));
+                this.connectListeners.forEach((listener) => listener());
             },
             onStompError: (frame) => {
                 console.error("STOMP error:", frame.headers["message"]);
+            },
+            onWebSocketClose: () => {
+                this.subscriptions.clear();
+                this.disconnectListeners.forEach((listener) => listener());
             },
             onDisconnect: () => {
                 console.log("WebSocket disconnected");
             },
         });
-
-        this.client.activate();
+        this.client = client;
+        client.activate();
     }
 
     disconnect(): void {
         this.subscriptions.forEach((sub) => sub.unsubscribe());
         this.subscriptions.clear();
+        this.handlers.clear();
+        this.connectListeners.clear();
+        this.disconnectListeners.clear();
         this.client?.deactivate();
         this.client = null;
     }
 
-    subscribe(destination: string, callback: (message: IMessage) => void): void {
-        if (!this.client?.connected) {
-            console.warn("WebSocket not connected, cannot subscribe to", destination);
+    /** Subscribe now if connected, otherwise as soon as the connection is (re)established. */
+    subscribe(destination: string, callback: MessageHandler): void {
+        if (this.handlers.has(destination)) {
             return;
         }
-
-        // Avoid duplicate subscriptions
-        if (this.subscriptions.has(destination)) {
-            return;
+        this.handlers.set(destination, callback);
+        if (this.client?.connected) {
+            this.subscribeNow(destination, callback);
         }
-
-        const subscription = this.client.subscribe(destination, callback);
-        this.subscriptions.set(destination, subscription);
     }
 
     unsubscribe(destination: string): void {
+        this.handlers.delete(destination);
         const sub = this.subscriptions.get(destination);
         if (sub) {
-            sub.unsubscribe();
+            if (this.client?.connected) sub.unsubscribe();
             this.subscriptions.delete(destination);
         }
     }
 
-    send(destination: string, body: object): void {
+    send(destination: string, body: object): boolean {
         if (!this.client?.connected) {
             console.warn("WebSocket not connected, cannot send to", destination);
-            return;
+            return false;
         }
         this.client.publish({
             destination,
             body: JSON.stringify(body),
         });
+        return true;
     }
 
     isConnected(): boolean {
         return this.client?.connected ?? false;
+    }
+
+    private subscribeNow(destination: string, callback: MessageHandler): void {
+        if (!this.client) return;
+        const subscription = this.client.subscribe(destination, callback);
+        this.subscriptions.set(destination, subscription);
     }
 }
 

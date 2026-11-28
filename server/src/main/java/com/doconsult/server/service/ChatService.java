@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -40,7 +41,8 @@ public class ChatService {
                 .messageType(MessageType.TEXT)
                 .build();
 
-        message = chatMessageRepository.save(message);
+        // Flush so @CreationTimestamp is populated before the message is broadcast
+        message = chatMessageRepository.saveAndFlush(message);
 
         return mapToResponse(message, senderName);
     }
@@ -73,7 +75,9 @@ public class ChatService {
                 .senderRole(message.getSenderRole())
                 .content(message.getContent())
                 .messageType(message.getMessageType().name())
-                .createdAt(message.getCreatedAt())
+                .createdAt(message.getCreatedAt() != null
+                        ? message.getCreatedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime()
+                        : null)
                 .build();
     }
 }

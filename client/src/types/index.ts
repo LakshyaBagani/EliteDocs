@@ -163,10 +163,13 @@ export interface ChatMessage {
 }
 
 export interface SignalMessage {
-    type: string; // offer, answer, ice-candidate
+    // ready: a peer joined (or rejoined) and wants a fresh connection
+    // offer / answer / ice-candidate: WebRTC negotiation, payload carries the session id
+    // leave: the peer hung up or left the room
+    type: "ready" | "offer" | "answer" | "ice-candidate" | "leave";
     appointmentId: string;
-    payload: string;
-    senderUserId: string;
+    payload?: string;
+    senderUserId?: string;
 }
 
 export interface Analytics {
