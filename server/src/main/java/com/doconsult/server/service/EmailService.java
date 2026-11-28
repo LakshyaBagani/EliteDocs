@@ -27,6 +27,11 @@ public class EmailService {
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     private void sendEmail(String to, String subject, String htmlContent) {
+        if (brevoApiKey == null || brevoApiKey.isBlank()) {
+            log.warn("Email disabled (BREVO_API_KEY not set); not sending \"{}\" to {}", subject, to);
+            return;
+        }
+
         String jsonBody = """
                 {
                     "sender": {"email": "%s", "name": "%s"},

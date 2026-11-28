@@ -3,6 +3,7 @@ package com.doconsult.server.security;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -26,6 +27,24 @@ public class JwtTokenProvider {
 
     @Value("${app.jwt.refresh-expiration}")
     private long refreshExpiration;
+
+    // Fail at startup instead of on the first login when the secret is missing or too short for HS256
+    @PostConstruct
+    void validateSecret() {
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            throw new IllegalStateException(
+                    "app.jwt.secret is not set. Provide JWT_SECRET (env var or application-secret.properties).");
+        }
+        byte[] keyBytes;
+        try {
+            keyBytes = Decoders.BASE64.decode(jwtSecret);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("JWT_SECRET must be base64-encoded.", e);
+        }
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException("JWT_SECRET must decode to at least 32 bytes (256 bits).");
+        }
+    }
 
     private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
