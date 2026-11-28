@@ -69,6 +69,8 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
     private void authenticate(StompHeaderAccessor accessor) {
         String authHeader = accessor.getFirstNativeHeader("Authorization");
+        // Drop the token from the frame so it isn't propagated or written to logs if CONNECT is rejected
+        accessor.removeNativeHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             throw new AccessDeniedException("Missing bearer token");
         }
