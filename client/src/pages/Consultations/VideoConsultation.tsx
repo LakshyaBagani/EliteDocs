@@ -390,13 +390,16 @@ export const VideoConsultation: React.FC = () => {
                             <div className="vc-ended__actions">
                                 {isDoctor && (
                                     <>
-                                        <button
-                                            className="vc-ended__btn vc-ended__btn--outline"
-                                            onClick={handleRestartCall}
-                                        >
-                                            <RotateCcw size={16} />
-                                            Restart Call
-                                        </button>
+                                        {/* The server refuses to restart a completed or cancelled consultation */}
+                                        {chatOpen && (
+                                            <button
+                                                className="vc-ended__btn vc-ended__btn--outline"
+                                                onClick={handleRestartCall}
+                                            >
+                                                <RotateCcw size={16} />
+                                                Restart Call
+                                            </button>
+                                        )}
                                         <Link
                                             to={`/doctor/consultations/${appointmentId}`}
                                             className="vc-ended__btn vc-ended__btn--primary"
