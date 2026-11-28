@@ -2,27 +2,29 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { websocketService } from "../services/websocketService";
 import type { SignalMessage } from "../types";
 
-const ICE_SERVERS: RTCConfiguration = {
-    iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" },
-        {
-            urls: "turn:openrelay.metered.ca:80",
-            username: "openrelayproject",
-            credential: "openrelayproject",
-        },
-        {
-            urls: "turn:openrelay.metered.ca:443",
-            username: "openrelayproject",
-            credential: "openrelayproject",
-        },
-        {
-            urls: "turn:openrelay.metered.ca:443?transport=tcp",
-            username: "openrelayproject",
-            credential: "openrelayproject",
-        },
-    ],
-};
+// STUN is enough when both peers can reach each other directly. Users behind symmetric NAT or
+// strict firewalls also need a TURN relay: set VITE_TURN_URLS (comma-separated, e.g.
+// "turn:turn.example.com:3478,turns:turn.example.com:5349") plus VITE_TURN_USERNAME / VITE_TURN_CREDENTIAL.
+// (The previous free openrelay.metered.ca entries no longer resolve to a working server.)
+function buildIceServers(): RTCIceServer[] {
+    const servers: RTCIceServer[] = [
+        { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+    ];
+    const turnUrls = (import.meta.env.VITE_TURN_URLS || "")
+        .split(",")
+        .map((u: string) => u.trim())
+        .filter(Boolean);
+    if (turnUrls.length > 0) {
+        servers.push({
+            urls: turnUrls,
+            username: import.meta.env.VITE_TURN_USERNAME,
+            credential: import.meta.env.VITE_TURN_CREDENTIAL,
+        });
+    }
+    return servers;
+}
+
+const ICE_SERVERS: RTCConfiguration = { iceServers: buildIceServers() };
 
 interface UseWebRTCOptions {
     appointmentId: string;

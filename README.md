@@ -54,6 +54,10 @@ npm run dev            # http://localhost:5173
 
 The API and WebSocket URLs default to `http://localhost:8080/api` and `http://localhost:8080/ws`. To point elsewhere, copy `client/.env.example` to `client/.env.local` and set `VITE_API_URL` / `VITE_WS_URL`.
 
+### Video calls and TURN
+
+Calls are peer-to-peer WebRTC with signaling over STOMP. Google STUN is configured by default, which is enough when both browsers can reach each other (same machine, same network, most home NATs). Users behind symmetric NAT or strict corporate firewalls need a TURN relay: set `VITE_TURN_URLS`, `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL` in `client/.env.local` (for example a coturn server or a hosted TURN service).
+
 ### Sign-up without email
 
 Registration sends a 6-digit OTP by email. With `BREVO_API_KEY` unset, email is disabled: the account is created inactive, the OTP screen is shown, and the server logs `Email disabled (BREVO_API_KEY not set)`. For local testing read the code from the database:
