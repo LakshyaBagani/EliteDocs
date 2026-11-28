@@ -4,3 +4,6 @@ target/
 .DS_Store
 .env
 application-secret.properties
+
+# Demo/admin credentials for the deployed app (never commit)
+server/demo-accounts.local.txt

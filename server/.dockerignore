@@ -1,0 +1,20 @@
+# Build output and local state
+target/
+uploads/
+logs/
+*.log
+
+# Local secrets: configuration comes from environment variables in the container
+src/main/resources/application-secret.properties
+*.local.txt
+.env
+.env.*
+
+# Tooling and editor files
+.mvn/wrapper/maven-wrapper.jar
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Dockerfile
+.dockerignore
