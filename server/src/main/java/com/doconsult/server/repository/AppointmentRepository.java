@@ -99,4 +99,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
         @Query("SELECT COUNT(a) > 0 FROM Appointment a WHERE a.id = :id " +
                         "AND (a.doctor.user.email = :email OR a.patient.user.email = :email)")
         boolean isParticipant(@Param("id") UUID id, @Param("email") String email);
+
+        /** True if the doctor (by user id) has a non-cancelled appointment with the patient. */
+        @Query("SELECT COUNT(a) > 0 FROM Appointment a WHERE a.doctor.user.id = :doctorUserId " +
+                        "AND a.patient.id = :patientId AND a.status <> :excluded")
+        boolean doctorHasPatient(@Param("doctorUserId") UUID doctorUserId, @Param("patientId") UUID patientId,
+                        @Param("excluded") AppointmentStatus excluded);
 }

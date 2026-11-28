@@ -47,4 +47,32 @@ public class MedicalDocument {
     @CreationTimestamp
     @Column(name = "uploaded_at", updatable = false)
     private LocalDateTime uploadedAt;
+
+    // --- AI analysis (OpenAI) ---
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "analysis_status")
+    private AnalysisStatus analysisStatus;
+
+    /** Validated analysis as JSON (see ReportAnalysis) */
+    @Column(name = "analysis_result", columnDefinition = "TEXT")
+    private String analysisResult;
+
+    @Column(name = "analysis_error", columnDefinition = "TEXT")
+    private String analysisError;
+
+    @Column(name = "analysis_model")
+    private String analysisModel;
+
+    @Column(name = "analyzed_at")
+    private LocalDateTime analyzedAt;
+
+    @Column(name = "analysis_latency_ms")
+    private Long analysisLatencyMs;
+
+    @Column(name = "analysis_input_tokens")
+    private Integer analysisInputTokens;
+
+    @Column(name = "analysis_output_tokens")
+    private Integer analysisOutputTokens;
 }

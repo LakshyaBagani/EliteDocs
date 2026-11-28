@@ -22,11 +22,22 @@ public class FileController {
 
     private final FileStorageService fileStorageService;
 
+    // Generic uploads are limited to non-sensitive folders. Medical documents are served by
+    // /api/documents, which checks that the caller is the patient or their doctor.
+    private static final java.util.Set<String> ALLOWED_TYPES = java.util.Set.of("profiles");
+
+    private static void checkType(String type) {
+        if (!ALLOWED_TYPES.contains(type)) {
+            throw new com.doconsult.server.exception.BadRequestException("Unsupported file type folder");
+        }
+    }
+
     @PostMapping("/upload")
     @Operation(summary = "Upload a file")
     public ResponseEntity<ApiResponse<Map<String, String>>> uploadFile(
             @RequestParam("file") MultipartFile file,
-            @RequestParam(defaultValue = "documents") String type) {
+            @RequestParam(defaultValue = "profiles") String type) {
+        checkType(type);
         String filePath = fileStorageService.storeFile(file, type);
         Map<String, String> response = new HashMap<>();
         response.put("filePath", filePath);
@@ -39,6 +50,7 @@ public class FileController {
     public ResponseEntity<byte[]> downloadFile(
             @PathVariable String type,
             @PathVariable String fileName) {
+        checkType(type);
         byte[] fileContent = fileStorageService.loadFile(type + "/" + fileName);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
@@ -51,6 +63,7 @@ public class FileController {
     public ResponseEntity<ApiResponse<Void>> deleteFile(
             @PathVariable String type,
             @PathVariable String fileName) {
+        checkType(type);
         fileStorageService.deleteFile(type + "/" + fileName);
         return ResponseEntity.ok(ApiResponse.success("File deleted", null));
     }

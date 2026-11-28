@@ -12,6 +12,7 @@ import {
     ClipboardList,
 } from "lucide-react";
 import { appointmentService } from "../../services/appointmentService";
+import { documentService } from "../../services/documentService";
 import { websocketService } from "../../services/websocketService";
 import { usePatientProfile } from "../../context/PatientProfileContext";
 import type { Appointment } from "../../types";
@@ -22,9 +23,17 @@ export const PatientDashboard: React.FC = () => {
     const [appointments, setAppointments] = useState<Appointment[]>([]);
     const [totalAppointments, setTotalAppointments] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [documentCount, setDocumentCount] = useState(0);
 
     useEffect(() => {
         loadDashboardData();
+    }, []);
+
+    useEffect(() => {
+        documentService
+            .list({ kind: "mine" })
+            .then((docs) => setDocumentCount(docs.length))
+            .catch(() => setDocumentCount(0));
     }, []);
 
     // WebSocket: real-time call status updates
@@ -176,11 +185,11 @@ export const PatientDashboard: React.FC = () => {
                     />
                     <StatCard
                         title="Medical Records"
-                        value={0}
+                        value={documentCount}
                         icon={<FileText size={24} />}
                         colorClass="purple"
                         delay={2}
-                        to="/patient/appointments"
+                        to="/patient/documents"
                     />
                     <StatCard
                         title="Total Appointments"

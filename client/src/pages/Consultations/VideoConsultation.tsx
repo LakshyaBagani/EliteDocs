@@ -11,6 +11,7 @@ import {
     FileText,
     Save,
     CheckCircle,
+    Sparkles,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
@@ -25,11 +26,12 @@ import { useWebRTC } from "../../hooks/useWebRTC";
 import { useChat } from "../../hooks/useChat";
 import { VideoCall } from "../../components/VideoCall/VideoCall";
 import { ChatPanel } from "../../components/ChatPanel/ChatPanel";
+import { MedicalReports } from "../../components/MedicalReports/MedicalReports";
 import type { Appointment, Consultation } from "../../types";
 import "./VideoConsultation.css";
 
 type CallState = "loading" | "waiting" | "active" | "ended";
-type SidebarTab = "chat" | "notes";
+type SidebarTab = "chat" | "notes" | "reports";
 
 export const VideoConsultation: React.FC = () => {
     const { appointmentId } = useParams<{ appointmentId: string }>();
@@ -436,6 +438,15 @@ export const VideoConsultation: React.FC = () => {
                                 Notes
                             </button>
                         )}
+                        {isDoctor && (
+                            <button
+                                className={`vc-sidebar__tab ${activeTab === "reports" ? "vc-sidebar__tab--active" : ""}`}
+                                onClick={() => setActiveTab("reports")}
+                            >
+                                <Sparkles size={15} />
+                                Reports
+                            </button>
+                        )}
                     </div>
 
                     <div className="vc-sidebar__content">
@@ -451,6 +462,16 @@ export const VideoConsultation: React.FC = () => {
                                 disabled={!chatOpen}
                                 disabledReason="This consultation is closed"
                             />
+                        )}
+
+                        {activeTab === "reports" && isDoctor && appointmentId && (
+                            <div className="vc-reports">
+                                <MedicalReports
+                                    source={{ kind: "appointment", appointmentId }}
+                                    compact
+                                    emptyText="The patient hasn't uploaded any reports."
+                                />
+                            </div>
                         )}
 
                         {activeTab === "notes" && isDoctor && (

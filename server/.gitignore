@@ -34,3 +34,6 @@ build/
 
 # Secrets
 src/main/resources/application-secret.properties
+
+# Uploaded files (local disk storage)
+uploads/

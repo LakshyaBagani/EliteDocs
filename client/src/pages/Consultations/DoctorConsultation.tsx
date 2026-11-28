@@ -21,6 +21,7 @@ import {
     type PrescriptionRequest,
 } from "../../services/consultationService";
 import type { Appointment, Consultation } from "../../types";
+import { MedicalReports } from "../../components/MedicalReports/MedicalReports";
 import "./DoctorConsultation.css";
 
 export const DoctorConsultation: React.FC = () => {
@@ -227,6 +228,18 @@ export const DoctorConsultation: React.FC = () => {
                             {appointment.status}
                         </span>
                     </div>
+                </div>
+
+                {/* Patient's uploaded reports with AI summaries */}
+                <div className="consultation-reports">
+                    <h3 className="consultation-reports__title">
+                        <FileText size={18} />
+                        Patient Reports
+                    </h3>
+                    <MedicalReports
+                        source={{ kind: "appointment", appointmentId: appointmentId! }}
+                        emptyText="The patient hasn't uploaded any reports."
+                    />
                 </div>
 
                 {/* Video Call Button for Online Appointments */}

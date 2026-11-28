@@ -188,3 +188,42 @@ export interface Analytics {
     doctorAverageRating: number;
     doctorTotalReviews: number;
 }
+
+export interface AbnormalValue {
+    test: string;
+    value: string;
+    unit: string;
+    referenceRange: string;
+    flag: "HIGH" | "LOW" | "ABNORMAL" | "CRITICAL_HIGH" | "CRITICAL_LOW";
+    note: string;
+}
+
+export interface ReportAnalysis {
+    isMedicalReport: boolean;
+    reportType: string;
+    summary: string;
+    keyFindings: string[];
+    abnormalValues: AbnormalValue[];
+    followUpSuggestions: string[];
+    confidence: "HIGH" | "MEDIUM" | "LOW";
+    confidenceReason: string;
+    disclaimer: string;
+}
+
+export interface MedicalDocument {
+    id: string;
+    patientId: string;
+    documentType: string;
+    fileName: string;
+    contentType: string;
+    fileSize: number;
+    description: string | null;
+    uploadedAt: string;
+    analysis: {
+        status: "PENDING" | "DONE" | "FAILED";
+        result: ReportAnalysis | null;
+        error: string | null;
+        model: string | null;
+        analyzedAt: string | null;
+    } | null;
+}

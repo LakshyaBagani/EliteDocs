@@ -11,12 +11,14 @@ import {
     ArrowLeft,
     ClipboardList,
     Pill,
+    FileText,
     Video,
     MapPin,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { patientService } from "../../services/patientService";
 import type { DoctorPatient, VisitSummary } from "../../services/patientService";
+import { MedicalReports } from "../../components/MedicalReports/MedicalReports";
 import "./DoctorPatients.css";
 
 type StatusFilter = "ALL" | "ACTIVE" | "PAST";
@@ -379,6 +381,22 @@ const PatientDetailView = ({
                             <p className="dp-detail__medical-label">Total Visits</p>
                             <p className="dp-detail__medical-value">{patient.totalVisits}</p>
                         </div>
+                    </div>
+                </div>
+
+                {/* Medical reports with AI summaries */}
+                <div className="dp-detail__visits dp-detail__reports dp-animate-fade-in dp-animate-delay-1">
+                    <div className="dp-detail__visits-header">
+                        <h2 className="dp-detail__visits-title">
+                            <FileText size={20} />
+                            Medical Reports
+                        </h2>
+                    </div>
+                    <div className="dp-detail__reports-body">
+                        <MedicalReports
+                            source={{ kind: "patient", patientId: patient.id }}
+                            emptyText="This patient hasn't uploaded any reports."
+                        />
                     </div>
                 </div>
 

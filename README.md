@@ -30,6 +30,7 @@ cp application-secret.properties.example application-secret.properties
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | yes | the built-in admin login (not stored in the DB) |
 | `CORS_ALLOWED_ORIGINS` | no | comma-separated frontend origins; defaults to `http://localhost:5173,http://localhost:5174` |
 | `BREVO_API_KEY`, `MAIL_USERNAME` | no | transactional email; leave empty to disable email |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | no | AI summaries of uploaded reports; model defaults to `gpt-6-luna`; empty key disables the feature |
 
 Any key can be given as an environment variable instead; environment variables win over the file.
 The schema is created on first start (`spring.jpa.hibernate.ddl-auto=update`).
@@ -53,6 +54,14 @@ npm run dev            # http://localhost:5173
 ```
 
 The API and WebSocket URLs default to `http://localhost:8080/api` and `http://localhost:8080/ws`. To point elsewhere, copy `client/.env.example` to `client/.env.local` and set `VITE_API_URL` / `VITE_WS_URL`.
+
+### AI summaries of medical reports
+
+Patients upload lab reports, scans and discharge summaries (PDF, PNG, JPEG or WebP, up to 10 MB) under **Medical Reports**. Each upload is analyzed in the background with the OpenAI Responses API: the file goes in directly (PDF as `input_file`, images as `input_image`, no OCR step) and the model must answer with a strict JSON schema: plain-language summary, key findings, out-of-range values with value, reference range and flag, suggested follow-ups and a confidence level. The server validates the result, adds a fixed "not a diagnosis" disclaimer and stores it on the document with its status (`PENDING`, `DONE` or `FAILED` with the error).
+
+- Uploads return immediately; analysis runs on a small dedicated thread pool, with a 90 s timeout and up to 3 retries with backoff on 429/5xx. Documents still pending after a restart are re-queued.
+- Only the patient and doctors who have an appointment with them can see a document or its summary. Doctors see the reports in the video room (Reports tab), on the consultation page and in the patient's profile, and can re-run the analysis.
+- Requests are sent with `store: false`.
 
 ### Video calls and TURN
 

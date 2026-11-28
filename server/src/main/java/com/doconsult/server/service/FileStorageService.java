@@ -41,7 +41,7 @@ public class FileStorageService {
         String newFileName = UUID.randomUUID().toString() + fileExtension;
 
         try {
-            Path targetDir = this.fileStorageLocation.resolve(subDir);
+            Path targetDir = resolveInside(subDir);
             Files.createDirectories(targetDir);
 
             Path targetLocation = targetDir.resolve(newFileName);
@@ -53,9 +53,18 @@ public class FileStorageService {
         }
     }
 
+    // Rejects paths that escape the upload directory (e.g. "../")
+    private Path resolveInside(String relative) {
+        Path path = this.fileStorageLocation.resolve(relative).normalize();
+        if (!path.startsWith(this.fileStorageLocation)) {
+            throw new BadRequestException("Invalid file path");
+        }
+        return path;
+    }
+
     public byte[] loadFile(String filePath) {
         try {
-            Path file = this.fileStorageLocation.resolve(filePath).normalize();
+            Path file = resolveInside(filePath);
             return Files.readAllBytes(file);
         } catch (IOException ex) {
             throw new RuntimeException("Could not read file", ex);
@@ -64,7 +73,7 @@ public class FileStorageService {
 
     public void deleteFile(String filePath) {
         try {
-            Path file = this.fileStorageLocation.resolve(filePath).normalize();
+            Path file = resolveInside(filePath);
             Files.deleteIfExists(file);
         } catch (IOException ex) {
             throw new RuntimeException("Could not delete file", ex);

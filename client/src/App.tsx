@@ -23,6 +23,7 @@ import { DoctorAppointments } from './pages/Appointments/DoctorAppointments';
 import { DoctorPatients } from './pages/Patients/DoctorPatients';
 import { DoctorConsultation } from './pages/Consultations/DoctorConsultation';
 import { VideoConsultation } from './pages/Consultations/VideoConsultation';
+import { PatientDocuments } from './pages/Documents/PatientDocuments';
 import './index.css';
 
 // Protected Route Component
@@ -115,6 +116,15 @@ function AppRoutes() {
           element={
             <ProtectedRoute roles={['PATIENT']}>
               <PatientAppointments />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/patient/documents"
+          element={
+            <ProtectedRoute roles={['PATIENT']}>
+              <PatientDocuments />
             </ProtectedRoute>
           }
         />

@@ -417,3 +417,25 @@
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+
+.consultation-reports {
+    background: white;
+    border-radius: 1rem;
+    border: 1px solid #e2e8f0;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.consultation-reports__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 1rem;
+}
+
+.consultation-reports__title svg {
+    color: #2563eb;
+}
