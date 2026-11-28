@@ -32,7 +32,7 @@ export const Register: React.FC = () => {
     React.useEffect(() => {
         if (isAuthenticated && user) {
             if (user.role === 'DOCTOR') {
-                navigate('/doctor/profile/setup');
+                navigate('/doctor/profile');
             } else if (user.role === 'PATIENT') {
                 navigate('/patient/dashboard');
             }

@@ -38,7 +38,7 @@ export const Login: React.FC = () => {
                 if (user.profileCompleted) {
                     navigate('/doctor/dashboard');
                 } else {
-                    navigate('/doctor/profile/setup');
+                    navigate('/doctor/profile');
                 }
             } else if (user.role === 'PATIENT') {
                 navigate('/patient/dashboard');
@@ -63,7 +63,7 @@ export const Login: React.FC = () => {
                 if (response.user.profileCompleted) {
                     navigate('/doctor/dashboard');
                 } else {
-                    navigate('/doctor/profile/setup');
+                    navigate('/doctor/profile');
                 }
             } else if (userRole === 'PATIENT') {
                 navigate('/patient/dashboard');

@@ -16,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,6 +75,21 @@ public class ReviewService {
         updateDoctorRating(appointment.getDoctor().getId());
 
         return mapToResponse(review);
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewResponse getReviewForAppointment(java.util.UUID appointmentId, User currentUser) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
+        boolean allowed = currentUser.getRole() == Role.ADMIN
+                || appointment.getPatient().getUser().getId().equals(currentUser.getId())
+                || appointment.getDoctor().getUser().getId().equals(currentUser.getId());
+        if (!allowed) {
+            throw new AccessDeniedException("You do not have access to this appointment");
+        }
+        return reviewRepository.findByAppointmentId(appointmentId)
+                .map(this::mapToResponse)
+                .orElse(null);
     }
 
     public PagedResponse<ReviewResponse> getDoctorReviews(java.util.UUID doctorId, int page, int size) {

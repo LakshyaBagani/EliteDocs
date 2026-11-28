@@ -9,10 +9,12 @@ import {
     PhoneCall,
     ClipboardList,
     Search,
+    FileText,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { appointmentService } from "../../services/appointmentService";
 import { websocketService } from "../../services/websocketService";
+import { AppointmentSummary } from "../../components/AppointmentSummary/AppointmentSummary";
 import type { Appointment, PagedResponse } from "../../types";
 import "./PatientAppointments.css";
 
@@ -288,6 +290,8 @@ const AppointmentCard = ({
     const isOnline = appointment.consultationType === "ONLINE";
     const canJoin = isOnline && appointment.status === "IN_PROGRESS";
     const canCancel = appointment.status === "PENDING";
+    const isCompleted = appointment.status === "COMPLETED";
+    const [showSummary, setShowSummary] = useState(false);
     const statusCfg = STATUS_CONFIG[appointment.status] || STATUS_CONFIG.PENDING;
 
     return (
@@ -345,8 +349,18 @@ const AppointmentCard = ({
             </div>
 
             {/* Actions */}
-            {(canJoin || canCancel) && (
+            {(canJoin || canCancel || isCompleted) && (
                 <div className="pa-card__actions">
+                    {isCompleted && (
+                        <button
+                            className="pa-card__join"
+                            onClick={() => setShowSummary((v) => !v)}
+                            aria-expanded={showSummary}
+                        >
+                            <FileText size={14} />
+                            {showSummary ? "Hide Summary" : "Prescription & Review"}
+                        </button>
+                    )}
                     {canJoin && (
                         <Link
                             to={`/patient/consultations/${appointment.id}/video`}
@@ -366,6 +380,12 @@ const AppointmentCard = ({
                         </button>
                     )}
                 </div>
+            )}
+            {isCompleted && showSummary && (
+                <AppointmentSummary
+                    appointmentId={appointment.id}
+                    doctorName={appointment.doctor?.fullName || ""}
+                />
             )}
         </div>
     );

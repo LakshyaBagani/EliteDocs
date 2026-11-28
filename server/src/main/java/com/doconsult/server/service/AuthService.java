@@ -185,6 +185,16 @@ public class AuthService {
             return buildAdminAuthResponse();
         }
 
+        // Unverified accounts are inactive, so authenticate() would fail with "User is disabled"
+        // and the client could never get back to the OTP screen. Check the password ourselves
+        // and answer "Email not verified" (resending the OTP if it expired).
+        User pending = userRepository.findByEmail(request.getEmail()).orElse(null);
+        if (pending != null && !Boolean.TRUE.equals(pending.getIsEmailVerified())
+                && passwordEncoder.matches(request.getPassword(), pending.getPassword())) {
+            resendOtpIfExpired(pending);
+            throw new BadRequestException("Email not verified");
+        }
+
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
 
@@ -194,18 +204,7 @@ public class AuthService {
                 .orElseThrow(() -> new BadRequestException("User not found"));
 
         if (!user.getIsEmailVerified()) {
-            // Check if OTP is expired, if so, generate new one sends it
-            if (user.getOtpExpiry() == null || user.getOtpExpiry().isBefore(java.time.LocalDateTime.now())) {
-                String otp = String.format("%06d", new java.util.Random().nextInt(999999));
-                user.setOtp(otp);
-                user.setOtpExpiry(java.time.LocalDateTime.now().plusMinutes(10));
-                userRepository.save(user);
-                try {
-                    emailService.sendOtpEmail(user.getEmail(), otp);
-                } catch (Exception e) {
-                    log.error("Failed to send OTP email during login to {}: {}", user.getEmail(), e.getMessage());
-                }
-            }
+            resendOtpIfExpired(user);
             throw new BadRequestException("Email not verified");
         }
 
@@ -242,6 +241,21 @@ public class AuthService {
         }
 
         return buildAuthResponse(user, accessToken, refreshToken, firstName, lastName, profileCompleted);
+    }
+
+    // Check if OTP is expired, if so, generate new one and send it
+    private void resendOtpIfExpired(User user) {
+        if (user.getOtpExpiry() == null || user.getOtpExpiry().isBefore(java.time.LocalDateTime.now())) {
+            String otp = String.format("%06d", new java.util.Random().nextInt(999999));
+            user.setOtp(otp);
+            user.setOtpExpiry(java.time.LocalDateTime.now().plusMinutes(10));
+            userRepository.save(user);
+            try {
+                emailService.sendOtpEmail(user.getEmail(), otp);
+            } catch (Exception e) {
+                log.error("Failed to send OTP email during login to {}: {}", user.getEmail(), e.getMessage());
+            }
+        }
     }
 
     public AuthResponse refreshToken(String refreshToken) {

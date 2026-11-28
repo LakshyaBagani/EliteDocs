@@ -45,6 +45,14 @@ public class ReviewController {
                 reviewService.getDoctorReviews(doctorId, page, size)));
     }
 
+    @GetMapping("/appointment/{appointmentId}")
+    @Operation(summary = "Get the review left for an appointment (null if none)")
+    public ResponseEntity<ApiResponse<ReviewResponse>> getReviewForAppointment(
+            @PathVariable java.util.UUID appointmentId) {
+        return ResponseEntity.ok(ApiResponse.success(
+                reviewService.getReviewForAppointment(appointmentId, authService.getCurrentUser())));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('PATIENT', 'ADMIN')")
     @Operation(summary = "Delete a review")
