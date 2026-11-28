@@ -11,6 +11,7 @@ import {
 import { toast } from "react-toastify";
 import { patientService } from "../../services/patientService";
 import { usePatientProfile } from "../../context/PatientProfileContext";
+import { getErrorMessage } from "../../utils/errorUtils";
 import "./PatientProfile.css";
 
 export const PatientProfile: React.FC = () => {
@@ -39,7 +40,7 @@ export const PatientProfile: React.FC = () => {
                 firstName: profile.firstName || "",
                 lastName: profile.lastName || "",
                 dateOfBirth: profile.dateOfBirth || "",
-                gender: (profile.gender as any) || "OTHER",
+                gender: profile.gender || "OTHER",
                 bloodGroup: profile.bloodGroup || "",
                 address: profile.address || "",
                 emergencyContact: profile.emergencyContact || "",
@@ -71,9 +72,9 @@ export const PatientProfile: React.FC = () => {
             await refreshProfile();
             toast.success("Profile updated successfully!");
             navigate("/patient/dashboard");
-        } catch (error: any) {
+        } catch (error) {
             console.error("Failed to update profile", error);
-            toast.error(error.response?.data?.message || "Failed to update profile");
+            toast.error(getErrorMessage(error, "Failed to update profile"));
         } finally {
             setSaving(false);
         }

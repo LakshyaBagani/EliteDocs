@@ -18,6 +18,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // Lets performTokenRefresh reschedule without depending on scheduleTokenRefresh (they call each other)
+    const scheduleTokenRefreshRef = useRef<(accessToken: string) => void>(() => {});
 
     // Clear refresh timer
     const clearRefreshTimer = useCallback(() => {
@@ -49,7 +51,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             console.log('[Auth] Tokens refreshed successfully');
 
             // Schedule next refresh
-            scheduleTokenRefresh(response.accessToken);
+            scheduleTokenRefreshRef.current(response.accessToken);
         } catch (error) {
             console.error('[Auth] Failed to refresh token:', error);
             // Refresh failed, logout user
@@ -77,6 +79,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             performTokenRefresh();
         }, timeUntilRefresh);
     }, [clearRefreshTimer, performTokenRefresh]);
+
+    useEffect(() => {
+        scheduleTokenRefreshRef.current = scheduleTokenRefresh;
+    }, [scheduleTokenRefresh]);
 
     // Initialize auth state and token refresh on mount
     useEffect(() => {
@@ -157,6 +163,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = (): AuthContextType => {
     const context = useContext(AuthContext);
     if (!context) {

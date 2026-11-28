@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/common/Button/Button';
-import { Calendar, Video, Shield, ArrowRight, Star, Check, Users, Clock, Heart, Activity, Stethoscope, Phone } from 'lucide-react';
+import { Calendar, Video, Shield, ArrowRight, Star, Check, Users, Clock, Heart, Activity, Phone } from 'lucide-react';
 import './Home.css';
 
 export const Home: React.FC = () => {

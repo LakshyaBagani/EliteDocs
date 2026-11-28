@@ -1,5 +1,8 @@
-import { Client, IMessage, StompSubscription } from "@stomp/stompjs";
+import { Client, type IMessage, type StompSubscription } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
+
+// SockJS endpoint (http/https URL, not ws://)
+const WS_URL = import.meta.env.VITE_WS_URL || "http://localhost:8080/ws";
 
 class WebSocketService {
     private client: Client | null = null;
@@ -9,7 +12,7 @@ class WebSocketService {
         const token = localStorage.getItem("accessToken");
 
         this.client = new Client({
-            webSocketFactory: () => new SockJS("http://localhost:8080/ws"),
+            webSocketFactory: () => new SockJS(WS_URL),
             connectHeaders: {
                 Authorization: `Bearer ${token}`,
             },

@@ -13,6 +13,7 @@ import {
 import { toast } from "react-toastify";
 import { doctorService } from "../../services/doctorService";
 import type { Availability } from "../../types";
+import { getErrorMessage } from "../../utils/errorUtils";
 import "./DoctorProfile.css";
 
 interface AvailabilityInput {
@@ -160,9 +161,9 @@ export const DoctorProfile: React.FC = () => {
             await doctorService.updateProfile(updateData);
             toast.success("Profile updated successfully!");
             navigate("/doctor/dashboard");
-        } catch (error: any) {
+        } catch (error) {
             console.error("Failed to update profile", error);
-            toast.error(error.response?.data?.message || "Failed to update profile");
+            toast.error(getErrorMessage(error, "Failed to update profile"));
         } finally {
             setSaving(false);
         }

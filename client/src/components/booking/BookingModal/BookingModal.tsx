@@ -4,6 +4,7 @@ import { X, Calendar, Clock, Video, Building, AlertCircle, CheckCircle } from 'l
 import { appointmentService } from '../../../services/appointmentService';
 import { toast } from 'react-toastify';
 import type { Doctor, Availability } from '../../../types';
+import { getErrorMessage } from '../../../utils/errorUtils';
 import './BookingModal.css';
 
 interface BookingModalProps {
@@ -122,8 +123,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             });
             setStep('success');
             toast.success('Appointment booked successfully!');
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Failed to book appointment');
+        } catch (error) {
+            toast.error(getErrorMessage(error, 'Failed to book appointment'));
         } finally {
             setLoading(false);
         }

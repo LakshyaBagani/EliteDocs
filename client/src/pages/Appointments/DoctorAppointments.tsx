@@ -11,7 +11,6 @@ import {
     PhoneCall,
     ClipboardList,
     Search,
-    ArrowLeft,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { appointmentService } from "../../services/appointmentService";

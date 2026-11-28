@@ -65,6 +65,7 @@ export const PatientProfileProvider: React.FC<{ children: ReactNode }> = ({ chil
     );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const usePatientProfile = (): PatientProfileContextType => {
     const context = useContext(PatientProfileContext);
     if (!context) {

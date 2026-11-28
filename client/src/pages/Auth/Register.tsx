@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
 import { Mail, Lock, User, Phone, Stethoscope, UserRound, ArrowRight } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { getErrorMessage } from '../../utils/errorUtils';
 import './Auth.css';
 
 interface RegisterForm {
@@ -67,8 +68,8 @@ export const Register: React.FC = () => {
             });
             setShowOtp(true);
             toast.success('Registration successful! Please check your email for OTP.');
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Registration failed');
+        } catch (error) {
+            toast.error(getErrorMessage(error, 'Registration failed'));
         } finally {
             setIsLoading(false);
         }
@@ -82,8 +83,8 @@ export const Register: React.FC = () => {
             const response = await authService.verifyOtp(email, otp);
             login(response);
             toast.success('Email verified successfully!');
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Verification failed');
+        } catch (error) {
+            toast.error(getErrorMessage(error, 'Verification failed'));
         } finally {
             setIsLoading(false);
         }
@@ -94,8 +95,8 @@ export const Register: React.FC = () => {
             const email = watch('email');
             await authService.resendOtp(email);
             toast.success('OTP sent successfully!');
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Failed to resend OTP');
+        } catch (error) {
+            toast.error(getErrorMessage(error, 'Failed to resend OTP'));
         }
     };
 

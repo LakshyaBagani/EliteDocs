@@ -3,13 +3,10 @@ import {
     Users,
     Search,
     Calendar,
-    Clock,
     Phone,
     Mail,
     Heart,
     Droplets,
-    AlertCircle,
-    Activity,
     ChevronRight,
     ArrowLeft,
     ClipboardList,
@@ -39,7 +36,6 @@ export const DoctorPatients: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
     const [selectedPatient, setSelectedPatient] = useState<DoctorPatient | null>(null);
-    const [detailLoading, setDetailLoading] = useState(false);
 
     useEffect(() => {
         loadPatients();
@@ -59,15 +55,12 @@ export const DoctorPatients: React.FC = () => {
     };
 
     const handleViewPatient = async (patientId: string) => {
-        setDetailLoading(true);
         try {
             const data = await patientService.getDoctorPatientDetail(patientId);
             setSelectedPatient(data);
         } catch (error) {
             console.error("Failed to load patient details", error);
             toast.error("Failed to load patient details");
-        } finally {
-            setDetailLoading(false);
         }
     };
 

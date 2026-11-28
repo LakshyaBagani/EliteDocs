@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
 import { Mail, Lock, Stethoscope, ArrowRight, ShieldCheck } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { getErrorMessage } from '../../utils/errorUtils';
 import './Auth.css';
 
 interface LoginForm {
@@ -69,9 +70,9 @@ export const Login: React.FC = () => {
             } else if (userRole === 'ADMIN') {
                 navigate('/admin/dashboard');
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error('Login error:', error);
-            const errorMessage = error.response?.data?.message || 'Login failed';
+            const errorMessage = getErrorMessage(error, 'Login failed');
 
             if (errorMessage === 'Email not verified') {
                 toast.warning('Please verify your email first');
